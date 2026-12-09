@@ -1,7 +1,6 @@
 import streamlit as st
 import requests
 import json
-import uuid
 
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.chat_history import InMemoryChatMessageHistory
@@ -181,30 +180,28 @@ prompt = ChatPromptTemplate.from_messages([
 
 
 # ==========================================
-# CONVERSATION MEMORY
+# STREAMLIT SESSION MEMORY
 # ==========================================
 
-# Each session has its own independent conversation history.
+# Store both chat messages and LangChain memory
+# inside Streamlit session state.
 
-chat_history_store = {}
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = InMemoryChatMessageHistory()
 
 
-def get_session_history(session_id):
-
-    if session_id not in chat_history_store:
-        chat_history_store[session_id] = InMemoryChatMessageHistory()
-
-    return chat_history_store[session_id]
+def get_session_history():
+    return st.session_state.chat_history
 
 
 # ==========================================
-# STREAM CONTENT EXTRACTION
+# CONTENT EXTRACTION
 # ==========================================
 
 def extract_text(content):
-    """
-    Safely extract text from different content formats.
-    """
 
     if isinstance(content, str):
         return content
@@ -238,7 +235,8 @@ def stream_cloudflare_response(messages):
 
     headers = {
         "Authorization": f"Bearer {API_TOKEN}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream"
     }
 
     payload = {
@@ -335,17 +333,6 @@ def stream_cloudflare_response(messages):
 
 
 # ==========================================
-# SESSION STATE
-# ==========================================
-
-if "session_id" not in st.session_state:
-    st.session_state.session_id = str(uuid.uuid4())
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-
-# ==========================================
 # SIDEBAR
 # ==========================================
 
@@ -359,8 +346,10 @@ with st.sidebar:
 
     if st.button("➕ New Chat", use_container_width=True):
 
-        st.session_state.session_id = str(uuid.uuid4())
         st.session_state.messages = []
+
+        # Create a completely new memory for the new chat.
+        st.session_state.chat_history = InMemoryChatMessageHistory()
 
         st.rerun()
 
@@ -426,7 +415,6 @@ suggested_question = None
 with col1:
 
     if st.button("🐍 Python & OOP", use_container_width=True):
-
         suggested_question = (
             "Explain Python OOP and its four main principles."
         )
@@ -434,7 +422,6 @@ with col1:
 with col2:
 
     if st.button("🧠 Machine Learning", use_container_width=True):
-
         suggested_question = (
             "What is Machine Learning? Explain its main types."
         )
@@ -442,20 +429,18 @@ with col2:
 with col3:
 
     if st.button("⚡ Transformers", use_container_width=True):
-
         suggested_question = (
             "Explain how Transformers and Attention work."
         )
 
 
 # ==========================================
-# DISPLAY CHAT HISTORY
+# DISPLAY PREVIOUS MESSAGES
 # ==========================================
 
 for message in st.session_state.messages:
 
     with st.chat_message(message["role"]):
-
         st.markdown(message["content"])
 
 
@@ -477,18 +462,21 @@ if suggested_question:
 
 if user_input:
 
-    session_id = st.session_state.session_id
+    history = get_session_history()
 
-    history = get_session_history(session_id)
+    # Keep the latest 20 messages as context.
+    # This prevents the prompt from growing indefinitely.
 
-    # Build the prompt using LangChain and previous messages.
+    previous_messages = history.messages[-20:]
+
+    # Build the LangChain prompt.
 
     formatted_messages = prompt.format_messages(
-        history=history.messages,
+        history=previous_messages,
         input=user_input
     )
 
-    # Convert LangChain messages to Cloudflare API format.
+    # Convert LangChain messages to Cloudflare format.
 
     api_messages = []
 
@@ -511,12 +499,17 @@ if user_input:
             "content": extract_text(message.content)
         })
 
-    # Display user message.
+    # Display and save the user message.
+
+    st.session_state.messages.append({
+        "role": "user",
+        "content": user_input
+    })
 
     with st.chat_message("user"):
         st.markdown(user_input)
 
-    # Generate and display the answer progressively.
+    # Generate the streamed response.
 
     with st.chat_message("assistant"):
 
@@ -526,18 +519,12 @@ if user_input:
                 stream_cloudflare_response(api_messages)
             )
 
-            # Save messages to LangChain memory only
-            # after the response finishes successfully.
+            # Save the completed conversation to LangChain memory.
 
             history.add_user_message(user_input)
             history.add_ai_message(full_response)
 
-            # Save messages for Streamlit display.
-
-            st.session_state.messages.append({
-                "role": "user",
-                "content": user_input
-            })
+            # Save the assistant response for the UI.
 
             st.session_state.messages.append({
                 "role": "assistant",
