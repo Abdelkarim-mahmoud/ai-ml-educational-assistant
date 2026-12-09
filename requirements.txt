@@ -1,4 +1,4 @@
 streamlit
-langchain
+requests
 langchain-core
-langchain-openai
+
