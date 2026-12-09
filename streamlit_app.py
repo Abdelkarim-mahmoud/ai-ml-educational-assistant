@@ -6,10 +6,7 @@ import uuid
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.chat_history import InMemoryChatMessageHistory
 
-
-# ==========================================
 # PAGE CONFIGURATION
-# ==========================================
 
 st.set_page_config(
     page_title="AI & ML Educational Assistant",
@@ -18,11 +15,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-
-# ==========================================
 # CUSTOM CSS - DARK LUXURY
-# ==========================================
-
 st.markdown("""
 <style>
 
@@ -105,10 +98,7 @@ hr {
 </style>
 """, unsafe_allow_html=True)
 
-
-# ==========================================
 # API CONFIGURATION
-# ==========================================
 
 try:
     API_TOKEN = st.secrets["CLOUDFLARE_API_TOKEN"]
@@ -129,10 +119,7 @@ API_URL = (
     f"{ACCOUNT_ID}/ai/v1/chat/completions"
 )
 
-
-# ==========================================
 # SYSTEM PROMPT
-# ==========================================
 
 SYSTEM_PROMPT = """
 You are an expert AI and Machine Learning Educational Assistant.
@@ -207,24 +194,21 @@ toward a related topic.
 
 Your goal is to help students learn technical concepts
 accurately, simply, and effectively.
-14. Keep answers concise by default, unless the user asks for details.
-15. For simple questions, provide a direct answer with a clear example.
-16. When explaining classifications, organize them into separate
+1. Keep answers concise by default, unless the user asks for details.
+2. For simple questions, provide a direct answer with a clear example.
+3. When explaining classifications, organize them into separate
     categories and do not mix different classification approaches.
-17. Avoid repeating information already explained in the conversation.
-18. For follow-up questions, use previous conversation context
+4. Avoid repeating information already explained in the conversation.
+5. For follow-up questions, use previous conversation context
     to identify the exact topic being discussed.
-19. Do not provide long code examples unless the user requests code.
-20. If the user asks for an explanation, use this structure:
+6. Do not provide long code examples unless the user requests code.
+7. If the user asks for an explanation, use this structure:
     Definition, Key Points, and Simple Example.
-21. Clearly distinguish established AI technologies from
+8. Clearly distinguish established AI technologies from
     hypothetical or theoretical concepts.
 """
 
-
-# ==========================================
 # LANGCHAIN PROMPT
-# ==========================================
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", SYSTEM_PROMPT),
@@ -232,26 +216,18 @@ prompt = ChatPromptTemplate.from_messages([
     ("human", "{input}")
 ])
 
-
-# ==========================================
 # STREAMLIT SESSION STATE
-# ==========================================
-
 # Create a unique ID for each conversation.
 
 if "session_id" not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())
-
 
 # Store chat messages for displaying them in the interface.
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-
-# IMPORTANT:
 # Store LangChain memory inside Streamlit session_state.
-# This prevents memory from being recreated on every rerun.
 
 if "chat_histories" not in st.session_state:
     st.session_state.chat_histories = {}
@@ -267,10 +243,7 @@ def get_session_history(session_id):
 
     return st.session_state.chat_histories[session_id]
 
-
-# ==========================================
 # CONTENT EXTRACTION
-# ==========================================
 
 def extract_text(content):
 
@@ -297,10 +270,7 @@ def extract_text(content):
 
     return ""
 
-
-# ==========================================
 # CLOUDFLARE STREAMING FUNCTION
-# ==========================================
 
 def stream_cloudflare_response(messages):
 
@@ -396,11 +366,7 @@ def stream_cloudflare_response(messages):
             f"Connection error: {error}"
         )
 
-
-# ==========================================
 # SIDEBAR
-# ==========================================
-
 with st.sidebar:
 
     st.markdown("## 🤖 AI Assistant")
@@ -445,10 +411,7 @@ with st.sidebar:
 
     st.caption("AI & ML Educational Assistant")
 
-
-# ==========================================
 # MAIN HEADER
-# ==========================================
 
 st.markdown(
     """
@@ -464,10 +427,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-
-# ==========================================
 # SUGGESTED QUESTIONS
-# ==========================================
 
 st.markdown("### 💡 Explore Topics")
 
@@ -499,10 +459,7 @@ with col3:
             "Explain how Transformers and Attention work."
         )
 
-
-# ==========================================
 # DISPLAY CHAT HISTORY
-# ==========================================
 
 for message in st.session_state.messages:
 
@@ -510,10 +467,7 @@ for message in st.session_state.messages:
 
         st.markdown(message["content"])
 
-
-# ==========================================
 # CHAT INPUT
-# ==========================================
 
 user_input = st.chat_input(
     "Ask me about AI, ML, or Python..."
@@ -522,10 +476,7 @@ user_input = st.chat_input(
 if suggested_question:
     user_input = suggested_question
 
-
-# ==========================================
 # GENERATE RESPONSE WITH MEMORY + STREAMING
-# ==========================================
 
 if user_input:
 
